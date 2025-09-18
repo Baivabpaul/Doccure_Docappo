@@ -154,9 +154,10 @@ export default function ProfileAvatar({
       }}
       src={imageUrl && !imageError ? imageUrl : undefined}
     >
-      {(!imageUrl || imageError) && (
+       {
+        (!imageUrl || imageError) &&
         (fullName ? initials : <Person sx={{ fontSize: size * 0.4 }} />)
-      )}
+      }
     </Avatar>
   );
 }
