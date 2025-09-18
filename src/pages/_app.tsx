@@ -20,8 +20,6 @@ export default function App({ Component, pageProps }: AppProps) {
         </QueryClientProvider>
         <Toaster position="top-center" richColors />
       </ThemeProvider>
-
-
     </>
 
   )

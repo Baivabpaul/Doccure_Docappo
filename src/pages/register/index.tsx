@@ -264,7 +264,7 @@ export default function Register() {
               <Toaster position="top-right" />
               <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                 <Typography component="h1" variant="h5" fontWeight="bold" gutterBottom>
-                  Registration
+                  REGISTRATION
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
                   Please fill in the details to create your account

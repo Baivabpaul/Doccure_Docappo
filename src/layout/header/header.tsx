@@ -95,7 +95,7 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
 
   const isActivePage = useCallback(
     (path: string): boolean => {
-      return router.pathname === path || (path !== "/" && router.pathname.startsWith(path));
+      return router.pathname === path || (path !== "/" && !!router.pathname && !!router.pathname.startsWith(path));
     },
     [router.pathname]
   );

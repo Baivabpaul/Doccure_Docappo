@@ -15,12 +15,12 @@ export function getProfilePictureUrl(profilePic: string | null | undefined): str
 
   try {
     // If it's a blob or data URL (local preview), return as-is
-    if (profilePic.startsWith('blob:') || profilePic.startsWith('data:')) {
-      return profilePic;
+    if (profilePic && (profilePic.startsWith('blob:') || profilePic.startsWith('data:'))) {
+      return profilePic; // Already a valid URL
     }
 
     // If it's already a complete HTTP URL, validate and return it
-    if (profilePic.startsWith('http')) {
+    if (profilePic && profilePic.startsWith('http')) {
       // Additional validation for Appwrite URLs
       if (profilePic.includes('/files/') && (profilePic.includes('/preview') || profilePic.includes('/view'))) {
         return profilePic;
@@ -58,7 +58,8 @@ export function getProfilePictureUrl(profilePic: string | null | undefined): str
     // Don't return null immediately, try one more fallback
     try {
       // Last attempt: if it looks like a file ID, try preview URL
-      if (profilePic && profilePic.length < 50 && !profilePic.includes('/')) {
+      if (profilePic && profilePic.length < 50 && !profilePic.startsWith('http')) {
+        // This is likely just a file ID, not a full URL
         return storage.getFilePreview(APP_BUCKET_ID, profilePic, 150, 150).toString();
       }
     } catch (fallbackError) {

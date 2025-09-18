@@ -14,7 +14,6 @@ import {
   Button,
   TextField,
   Typography,
-  Container,
   Paper,
   InputAdornment,
   IconButton,
@@ -130,149 +129,181 @@ export default function Login() {
     <>
       <Toaster />
       <Header />
-      <Container component="main" maxWidth="sm" sx={{ py: 6, minHeight: "80vh" }}>
-        <Paper elevation={8} sx={{ p: { xs: 3, md: 5 }, borderRadius: 2 }}>
-          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <Typography
-              component="h1"
-              variant="h4"
-              gutterBottom
-              sx={{
-                fontWeight: 700,
-                fontFamily: "'Roboto', sans-serif",
-                color: "#030303ff", 
-                textAlign: "center",
-                letterSpacing: 0.5,
-                mb: 1,
-              }}
-            >
-              LOGIN
-            </Typography>
-
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-              Sign in to your account to continue
-            </Typography>
-
-            {/* Form */}
-            <Box
-              component="form"
-              onSubmit={handleSubmit(onSubmit)}
-              sx={{
-                width: "100%",
-                display: "flex",
-                flexDirection: "column",
-                gap: 3,
-              }}
-            >
-              {/* Email */}
-              <Box>
-                <TextField
-                  required
-                  fullWidth
-                  id="email"
-                  label="Email Address"
-                  autoComplete="off"
-                  {...register("email")}
-                  error={!!errors.email}
-                  helperText={errors.email?.message}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Email />
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </Box>
-
-              {/* Password */}
-              <Box>
-                <TextField
-                  required
-                  fullWidth
-                  label="Password"
-                  type={showPassword ? "text" : "password"}
-                  id="password"
-                  autoComplete="new-password"
-                  {...register("password")}
-                  error={!!errors.password}
-                  helperText={errors.password?.message}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Lock />
-                      </InputAdornment>
-                    ),
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          aria-label="toggle password visibility"
-                          onClick={handleClickShowPassword}
-                          edge="end"
-                        >
-                          {showPassword ? <VisibilityOff /> : <Visibility />}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </Box>
-
-              {/* Forgot Password */}
-              <Box sx={{ textAlign: "right", mt: -1 }}>
-                <Button
-                  variant="text"
-                  size="small"
-                  component={Link}
-                  href="/forgot-password"
-                >
-                  Forgot Password?
-                </Button>
-              </Box>
-
-              {/* Sign In Button */}
-              <Button
-                type="submit"
-                fullWidth
-                variant="contained"
-                size="large"
-                disabled={isLoading}
+      <Box sx={{
+        minHeight: "80vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        px: 2,
+        py: 6,
+        backgroundColor:"white"
+      }}>
+        <Box sx={{
+          display: "flex",
+          flexDirection: { xs: "column", md: "row" },
+          alignItems: "center",
+          justifyContent: "center",
+          maxWidth: "1100px",
+          width: "100%",
+          gap: 4,
+        }}>
+          {/* Left side image */}
+          <Box
+            component="img"
+            src="/images/registraton.png"
+            alt="Login Illustration"
+            sx={{
+              width: { xs: "80%", sm: "60%", md: "50%" },
+              maxWidth: 500,
+              height: "auto",
+              mx: "auto",
+            }}
+          />
+          <Paper elevation={8} sx={{ p: { xs: 3, md: 5 }, borderRadius: 2 }}>
+            <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+              <Typography
+                component="h1"
+                variant="h4"
+                gutterBottom
                 sx={{
-                  mt: 2,
-                  py: 1.5,
-                  background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-                  ":hover": {
-                    background: "linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%)",
-                  },
+                  fontWeight: 700,
+                  fontFamily: "'Roboto', sans-serif",
+                  color: "#030303ff",
+                  textAlign: "center",
+                  letterSpacing: 0.5,
+                  mb: 1,
                 }}
               >
-                {isLoading ? "Signing in..." : "Sign In"}
-              </Button>
+                LOGIN
+              </Typography>
 
-              <Divider sx={{ my: 3 }}>
-                <Typography variant="body2" color="text.secondary">
-                  Or continue with
-                </Typography>
-              </Divider>
+              <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
+                Sign in to your account to continue
+              </Typography>
 
-              {/* Register Link */}
-              <Box sx={{ textAlign: "center" }}>
-                <Typography variant="body2" color="text.secondary">
-                  Don&apos;t have an account?{" "}
+              {/* Form */}
+              <Box
+                component="form"
+                onSubmit={handleSubmit(onSubmit)}
+                sx={{
+                  width: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 3,
+                }}
+              >
+                {/* Email */}
+                <Box>
+                  <TextField
+                    required
+                    fullWidth
+                    id="email"
+                    label="Email Address"
+                    autoComplete="off"
+                    {...register("email")}
+                    error={!!errors.email}
+                    helperText={errors.email?.message}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Email />
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                </Box>
+
+                {/* Password */}
+                <Box>
+                  <TextField
+                    required
+                    fullWidth
+                    label="Password"
+                    type={showPassword ? "text" : "password"}
+                    id="password"
+                    autoComplete="new-password"
+                    {...register("password")}
+                    error={!!errors.password}
+                    helperText={errors.password?.message}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Lock />
+                        </InputAdornment>
+                      ),
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton
+                            aria-label="toggle password visibility"
+                            onClick={handleClickShowPassword}
+                            edge="end"
+                          >
+                            {showPassword ? <VisibilityOff /> : <Visibility />}
+                          </IconButton>
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                </Box>
+
+                {/* Forgot Password */}
+                <Box sx={{ textAlign: "right", mt: -1 }}>
                   <Button
                     variant="text"
                     size="small"
                     component={Link}
-                    href="/register"
+                    href="/forgot-password"
                   >
-                    Sign up
+                    Forgot Password?
                   </Button>
-                </Typography>
+                </Box>
+
+                {/* Sign In Button */}
+                <Button
+                  type="submit"
+                  fullWidth
+                  variant="contained"
+                  size="large"
+                  disabled={isLoading}
+                  sx={{
+                    mt: 2,
+                    py: 1.5,
+                    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+                    ":hover": {
+                      background: "linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%)",
+                    },
+                  }}
+                >
+                  {isLoading ? "Signing in..." : "Sign In"}
+                </Button>
+
+                <Divider sx={{ my: 3 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    Or continue with
+                  </Typography>
+                </Divider>
+
+                {/* Register Link */}
+                <Box sx={{ textAlign: "center" }}>
+                  <Typography variant="body2" color="text.secondary">
+                    Don&apos;t have an account?{" "}
+                    <Button
+                      variant="text"
+                      size="small"
+                      component={Link}
+                      href="/register"
+                    >
+                      Sign up
+                    </Button>
+                  </Typography>
+                </Box>
               </Box>
             </Box>
-          </Box>
-        </Paper>
-      </Container>
+          </Paper>
+        </Box>
+      </Box>
+
+
       <Footer />
     </>
   );

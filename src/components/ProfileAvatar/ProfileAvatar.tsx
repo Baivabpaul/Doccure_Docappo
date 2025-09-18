@@ -45,7 +45,7 @@ export default function ProfileAvatar({
             // Test if the URL is accessible
             const img = new Image();
             // For blob/data URLs do not set crossOrigin (not applicable)
-            if (!processedUrl.startsWith('blob:') && !processedUrl.startsWith('data:')) {
+            if (processedUrl && !processedUrl.startsWith('blob:') && !processedUrl.startsWith('data:')) {
               img.crossOrigin = 'anonymous';
             }
           let triedFallback = false;
@@ -60,7 +60,7 @@ export default function ProfileAvatar({
             // Try to generate a view URL fallback (if input was a preview or partial URL)
               try {
               // If original profilePic was a blob or data URL, there's no meaningful fallback
-              if ((profilePic && !profilePic.startsWith('blob:') && !profilePic.startsWith('data:')) && !triedFallback) {
+              if (profilePic && !profilePic.startsWith('blob:') && !profilePic.startsWith('data:') && !triedFallback) {
                 const fallback = getProfilePictureViewUrl(profilePic);
                 if (fallback) {
                   triedFallback = true;

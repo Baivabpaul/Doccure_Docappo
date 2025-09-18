@@ -108,7 +108,7 @@ export default function ProfilePage() {
     const file = event.target.files?.[0];
     if (file) {
       // Validate file type
-      if (!file.type.startsWith('image/')) {
+      if (!file.type || !file.type.startsWith('image/')) {
         setError('Please select a valid image file');
         return;
       }
