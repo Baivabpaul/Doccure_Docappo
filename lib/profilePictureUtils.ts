@@ -155,7 +155,7 @@ export default function ProfileAvatar({
       src={imageUrl && !imageError ? imageUrl : undefined}
     >
       {(!imageUrl || imageError) && (
-        fullName ? initials : <Person sx={{ fontSize: size * 0.4 }} />
+        (fullName ? initials : <Person sx={{ fontSize: size * 0.4 }} />)
       )}
     </Avatar>
   );
