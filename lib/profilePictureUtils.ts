@@ -1,180 +1,162 @@
-import { storage, APP_BUCKET_ID, Permission, Role, ID } from './serverconfig';
-import { fixProfilePictureUrl } from './profilePictureFix';
+import React, { useState, useEffect } from 'react';
+import { Avatar, Box, CircularProgress } from '@mui/material';
+import { Person } from '@mui/icons-material';
+import { getProfilePictureUrl, getProfilePictureViewUrl, getInitials } from '../../../lib/profilePictureUtils';
+import type { SxProps, Theme } from '@mui/material/styles';
 
-/**
- * Simple utility functions for profile picture handling
- */
-
-/**
- * Converts profile picture value to usable URL
- */
-export function getProfilePictureUrl(profilePic: string | null | undefined): string | null {
-  if (!profilePic || profilePic.trim() === '') {
-    return null;
-  }
-
-  try {
-    // If it's a blob or data URL (local preview), return as-is
-    if (profilePic && (profilePic.startsWith('blob:') || profilePic.startsWith('data:'))) {
-      return profilePic; // Already a valid URL
-    }
-
-    // If it's already a complete HTTP URL, validate and return it
-    if (profilePic && profilePic.startsWith('http')) {
-      // Additional validation for Appwrite URLs
-      if (profilePic.includes('/files/') && (profilePic.includes('/preview') || profilePic.includes('/view'))) {
-        return profilePic;
-      }
-      // For other HTTP URLs, return as-is
-      return profilePic;
-    }
-
-    // If it's a file ID (short string without protocol), generate view URL
-    if (profilePic.length < 50 && !profilePic.includes('/')) {
-      const url = storage.getFileView(APP_BUCKET_ID, profilePic).toString();
-      // Append cache-busting timestamp
-      const sep = url.includes('?') ? '&' : '?';
-      return `${url}${sep}ts=${Date.now()}`;
-    }
-
-    // If it's a relative path or partial URL, try to construct full URL
-    if (profilePic.includes('/files/')) {
-      // Extract file ID from partial URL
-      const match = profilePic.match(/\/files\/([^\/]+)/);
-      if (match && match[1]) {
-        const fileId = match[1];
-        const url = storage.getFileView(APP_BUCKET_ID, fileId).toString();
-        const sep = url.includes('?') ? '&' : '?';
-        return `${url}${sep}ts=${Date.now()}`;
-      }
-    }
-
-    // Fallback: try to use as file ID
-  const url = storage.getFileView(APP_BUCKET_ID, profilePic).toString();
-  const sep = url.includes('?') ? '&' : '?';
-  return `${url}${sep}ts=${Date.now()}`;
-  } catch (error) {
-    console.warn('Error processing profile picture:', error);
-    // Don't return null immediately, try one more fallback
-    try {
-      // Last attempt: if it looks like a file ID, try preview URL
-      if (profilePic && profilePic.length < 50 && !profilePic.startsWith('http')) {
-        // This is likely just a file ID, not a full URL
-        return storage.getFilePreview(APP_BUCKET_ID, profilePic, 150, 150).toString();
-      }
-    } catch (fallbackError) {
-      console.warn('Fallback URL generation also failed:', fallbackError);
-    }
-    return null;
-  }
+interface ProfileAvatarProps {
+  profilePic?: string | null;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  size?: number;
+  sx?: SxProps<Theme>;
 }
 
-/**
- * Get profile picture URL with validation and fixing
- */
-export async function getValidProfilePictureUrl(
-  profilePic: string | null | undefined, 
-  userId: string
-): Promise<string | null> {
-  if (!profilePic || profilePic.trim() === '') {
-    return null;
-  }
+export default function ProfileAvatar({
+  profilePic,
+  firstName = '',
+  lastName = '',
+  email = '',
+  size = 100,
+  sx = {}
+}: ProfileAvatarProps) {
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageError, setImageError] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  try {
-    // If it's a problematic preview URL, try to fix it
-    if (profilePic.includes('/preview?')) {
-      return await fixProfilePictureUrl(userId, profilePic);
-    }
-
-    // For other cases, use the regular function
-    return getProfilePictureUrl(profilePic);
-  } catch (error) {
-    console.warn('Error validating profile picture:', error);
-    return null;
-  }
-}
-
-/**
- * Get alternative URL for profile picture (fallback)
- * Extracts file ID from preview URL and generates view URL
- */
-export function getProfilePictureViewUrl(profilePic: string | null | undefined): string | null {
-  if (!profilePic || profilePic.trim() === '') {
-    return null;
-  }
-
-  try {
-    // If it's already a view URL, return null (no fallback needed)
-    if (profilePic.includes('/view?')) {
-      return null;
-    }
-
-    // If it's a preview URL, extract file ID and generate view URL
-    if (profilePic.includes('/preview?')) {
-      const match = profilePic.match(/\/files\/([^\/]+)\/preview/);
-      if (match && match[1]) {
-        const fileId = match[1];
-        return storage.getFileView(APP_BUCKET_ID, fileId).toString();
+  useEffect(() => {
+    const processProfilePic = async () => {
+      if (!profilePic) {
+        setImageUrl(null);
+        setImageError(false);
+        return;
       }
-    }
 
-    // If it's a file ID, generate view URL
-    if (profilePic.length < 50 && !profilePic.startsWith('http')) {
-      return storage.getFileView(APP_BUCKET_ID, profilePic).toString();
-    }
+      setLoading(true);
+      setImageError(false);
 
-    return null;
-  } catch (error) {
-    console.warn('Error generating view URL:', error);
-    return null;
-  }
-}
+      try {
+        const processedUrl = getProfilePictureUrl(profilePic);
+        console.log('ProfileAvatar - Raw:', profilePic);
+        console.log('ProfileAvatar - Processed:', processedUrl);
 
-/**
- * Gets user initials for avatar fallback
- */
-export function getInitials(name: string | null | undefined, email?: string): string {
-  if (name && name.trim()) {
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-    }
-    return parts[0][0].toUpperCase();
-  }
-  
-  if (email) {
-    return email[0].toUpperCase();
-  }
-  
-  return 'U';
-}
+        if (processedUrl) {
+          // Test if the URL is accessible
+          const img = new Image();
+          // For blob/data URLs do not set crossOrigin (not applicable)
+          if (
+            typeof processedUrl === 'string' &&
+            !processedUrl.startsWith('blob:') &&
+            !processedUrl.startsWith('data:')
+          ) {
+            img.crossOrigin = 'anonymous';
+          }
 
-/**
- * Upload profile picture and return URL
- */
-export async function uploadProfilePicture(file: File, userId: string): Promise<string> {
-  try {
-    const fileExtension = file.name.split('.').pop();
-    // Use a unique id for filename to avoid collisions
-    const fileName = fileExtension ? `${ID.unique()}.${fileExtension}` : ID.unique();
+          let triedFallback = false;
+          img.onload = () => {
+            setImageUrl(processedUrl);
+            setImageError(false);
+            setLoading(false);
+            console.log('ProfileAvatar - Image loaded successfully');
+          };
+          img.onerror = async () => {
+            console.warn('ProfileAvatar - Image failed to load:', processedUrl);
+            // Try to generate a view URL fallback (if input was a preview or partial URL)
+            try {
+              // If original profilePic was a blob or data URL, there's no meaningful fallback
+              if (
+                typeof profilePic === 'string' &&
+                !profilePic.startsWith('blob:') &&
+                !profilePic.startsWith('data:') &&
+                !triedFallback
+              ) {
+                const fallback = getProfilePictureViewUrl(profilePic);
+                if (fallback) {
+                  triedFallback = true;
+                  // append cache-buster
+                  const sep = fallback.includes('?') ? '&' : '?';
+                  const fb = `${fallback}${sep}ts=${Date.now()}`;
+                  const img2 = new Image();
+                  img2.crossOrigin = 'anonymous';
+                  img2.onload = () => {
+                    setImageUrl(fb);
+                    setImageError(false);
+                    setLoading(false);
+                    console.log('ProfileAvatar - Fallback image loaded successfully');
+                  };
+                  img2.onerror = () => {
+                    console.warn('ProfileAvatar - Fallback image also failed:', fb);
+                    setImageUrl(null);
+                    setImageError(true);
+                    setLoading(false);
+                  };
+                  img2.src = fb;
+                  return;
+                }
+              }
+            } catch (err) {
+              console.warn('ProfileAvatar - Error while attempting fallback:', err);
+            }
 
-    const uploadedFile = await storage.createFile(
-      APP_BUCKET_ID,
-      fileName,
-      file,
-      [
-        Permission.read(Role.any()),
-        Permission.update(Role.user(userId)),
-        Permission.delete(Role.user(userId)),
-      ]
+            setImageUrl(null);
+            setImageError(true);
+            setLoading(false);
+          };
+          img.src = processedUrl;
+        } else {
+          setImageUrl(null);
+          setImageError(true);
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error('ProfileAvatar - Error processing profile picture:', error);
+        setImageUrl(null);
+        setImageError(true);
+        setLoading(false);
+      }
+    };
+
+    processProfilePic();
+  }, [profilePic]);
+
+  const fullName = `${firstName} ${lastName}`.trim();
+  const initials = getInitials(fullName, email);
+
+  if (loading) {
+    return (
+      <Box
+        sx={{
+          width: size,
+          height: size,
+          borderRadius: '50%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: 'grey.200',
+          ...sx
+        }}
+      >
+        <CircularProgress size={size * 0.4} />
+      </Box>
     );
-
-  // Return view URL with a cache-busting timestamp so clients reload the new image
-  const viewUrl = storage.getFileView(APP_BUCKET_ID, uploadedFile.$id).toString();
-  const sep = viewUrl.includes('?') ? '&' : '?';
-  return `${viewUrl}${sep}ts=${Date.now()}`;
-  } catch (error) {
-    console.error('Error uploading profile picture:', error);
-    throw new Error('Failed to upload profile picture');
   }
+
+  return (
+    <Avatar
+      sx={{
+        width: size,
+        height: size,
+        fontSize: size * 0.25,
+        fontWeight: 300,
+        backgroundColor: imageUrl && !imageError ? 'transparent' : 'primary.main',
+        ...sx
+      }}
+      src={imageUrl && !imageError ? imageUrl : undefined}
+    >
+      {(!imageUrl || imageError) && (
+        fullName ? initials : <Person sx={{ fontSize: size * 0.4 }} />
+      )}
+    </Avatar>
+  );
 }
