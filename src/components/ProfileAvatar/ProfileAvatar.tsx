@@ -41,17 +41,16 @@ export default function ProfileAvatar({
         console.log('ProfileAvatar - Raw:', profilePic);
         console.log('ProfileAvatar - Processed:', processedUrl);
 
-        if (processedUrl) {
+        if (typeof processedUrl === 'string' && processedUrl.length > 0) {
           // Test if the URL is accessible
           const img = new Image();
           // For blob/data URLs do not set crossOrigin (not applicable)
-          if (
-  typeof processedUrl === 'string' &&
-  !processedUrl.startsWith('blob:') &&
-  !processedUrl.startsWith('data:')
-) {
-  img.crossOrigin = 'anonymous';
-}
+           if (
+            !processedUrl.startsWith('blob:') &&
+            !processedUrl.startsWith('data:')
+          ) {
+            img.crossOrigin = 'anonymous';
+          }
 
 
           let triedFallback = false;
