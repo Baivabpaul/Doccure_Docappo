@@ -45,11 +45,13 @@ export default function ProfileAvatar({
           // Test if the URL is accessible
           const img = new Image();
           // For blob/data URLs do not set crossOrigin (not applicable)
-          if (processedUrl && typeof processedUrl === 'string') {
-            if (!processedUrl.startsWith('blob:') && !processedUrl.startsWith('data:')) {
-              img.crossOrigin = 'anonymous';
-            }
-          }
+          if (
+  typeof processedUrl === 'string' &&
+  !processedUrl.startsWith('blob:') &&
+  !processedUrl.startsWith('data:')
+) {
+  img.crossOrigin = 'anonymous';
+}
 
 
           let triedFallback = false;
