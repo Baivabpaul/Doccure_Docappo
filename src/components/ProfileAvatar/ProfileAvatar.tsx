@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Avatar, Box, CircularProgress } from '@mui/material';
 import { Person } from '@mui/icons-material';
 import { getProfilePictureUrl, getProfilePictureViewUrl, getInitials } from '../../../lib/profilePictureUtils';
-import type { SxProps, Theme } from '@mui/material/styles';
+import type { SxProps, Theme } from '@mui/material/styles'; 
 
 interface ProfileAvatarProps {
   profilePic?: string | null;
@@ -41,7 +41,7 @@ export default function ProfileAvatar({
         console.log('ProfileAvatar - Raw:', profilePic);
         console.log('ProfileAvatar - Processed:', processedUrl);
         
-        if (processedUrl) {
+        if (typeof processedUrl === 'string' && processedUrl.length > 0) {
             // Test if the URL is accessible
             const img = new Image();
             // For blob/data URLs do not set crossOrigin (not applicable)
@@ -58,14 +58,9 @@ export default function ProfileAvatar({
           img.onerror = async () => {
             console.warn('ProfileAvatar - Image failed to load:', processedUrl);
             // Try to generate a view URL fallback (if input was a preview or partial URL)
-            try {
+              try {
               // If original profilePic was a blob or data URL, there's no meaningful fallback
-              if (
-                typeof profilePic === 'string' &&
-                !profilePic.startsWith('blob:') &&
-                !profilePic.startsWith('data:') &&
-                !triedFallback
-              ) {
+              if (profilePic && !profilePic.startsWith('blob:') && !profilePic.startsWith('data:') && !triedFallback) {
                 const fallback = getProfilePictureViewUrl(profilePic);
                 if (fallback) {
                   triedFallback = true;
@@ -149,10 +144,9 @@ export default function ProfileAvatar({
       }}
       src={imageUrl && !imageError ? imageUrl : undefined}
     >
-      {
-        (!imageUrl || imageError) &&
-        (fullName ? initials : <Person sx={{ fontSize: size * 0.4 }} />)
-      }
+      {(!imageUrl || imageError) && (
+        fullName ? initials : <Person sx={{ fontSize: size * 0.4 }} />
+      )}
     </Avatar>
   );
 }
