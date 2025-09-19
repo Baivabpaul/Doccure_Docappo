@@ -36,7 +36,6 @@ import { Query } from "appwrite";
 import { getProfilePictureUrl, getInitials } from "../../../lib/profilePictureUtils";
 import { getCurrentUser, clearAuth } from "../../../lib/authUtils";
 
-
 // Types
 interface NavigationItem {
   label: string;
@@ -85,45 +84,31 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
 
-  const handleDrawerToggle = useCallback((open: boolean) => {
-    setDrawerOpen(open);
-  }, []);
-
-  const handleDrawerClose = useCallback(() => {
-    setDrawerOpen(false);
-  }, []);
+  const handleDrawerToggle = useCallback((open: boolean) => setDrawerOpen(open), []);
+  const handleDrawerClose = useCallback(() => setDrawerOpen(false), []);
 
   const isActivePage = useCallback(
-    (path: string): boolean => {
-      return router.pathname === path || (path !== "/" && !!router.pathname && !!router.pathname.startsWith(path));
-    },
+    (path: string): boolean =>
+      router.pathname === path || (path !== "/" && router.pathname.startsWith(path)),
     [router.pathname]
   );
 
-  // Check authentication and fetch user data
   const checkAuthAndFetchUser = useCallback(async () => {
     try {
       setIsLoading(true);
-
-      // Get current user (returns null if not authenticated)
       const res = await getCurrentUser();
       if (!res) {
         setUser(null);
-        clearAuth(); // Clear any stale auth data
         return;
       }
 
-      // Verify session is still valid
       try {
-        await account.getSession('current');
-      } catch (sessionError) {
-        console.warn('Session expired:', sessionError);
-        clearAuth();
+        await account.getSession("current");
+      } catch {
         setUser(null);
         return;
       }
 
-      // Fetch user profile from database
       const profileDoc = await databases.listDocuments(
         DATABASE_ID,
         USER_COLLECTION_ID,
@@ -131,26 +116,24 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
       );
 
       if (!profileDoc.documents.length) {
-        console.warn('User profile not found in database');
-        clearAuth();
         setUser(null);
         return;
       }
 
       const profile = profileDoc.documents[0];
       let profilePicUrl = getProfilePictureUrl(profile?.profile_pic);
-      // Append cache-busting timestamp when presenting in header to force reloads after updates
       if (profilePicUrl) {
-        const sep = profilePicUrl.includes('?') ? '&' : '?';
+        const sep = profilePicUrl.includes("?") ? "&" : "?";
         profilePicUrl = `${profilePicUrl}${sep}ts=${Date.now()}`;
       }
 
       const userData: UserData = {
         $id: res.$id,
         email: res.email,
-        name: profile?.First_name && profile?.Last_name
-          ? `${profile.First_name} ${profile.Last_name}`.trim()
-          : res.name || res.email?.split('@')[0] || 'User',
+        name:
+          profile?.First_name && profile?.Last_name
+            ? `${profile.First_name} ${profile.Last_name}`.trim()
+            : res.name || res.email?.split("@")[0] || "User",
         profile_pic: profilePicUrl,
         firstName: profile?.First_name,
         lastName: profile?.Last_name,
@@ -158,10 +141,8 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
 
       setUser(userData);
       setAvatarError(false);
-
     } catch (error) {
-      console.error('Error fetching user data:', error);
-      clearAuth(); // Clear auth data on any error
+      console.error("Error fetching user data:", error);
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -169,64 +150,38 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
   }, []);
 
   useEffect(() => {
-    // Initial auth check
     checkAuthAndFetchUser();
-
-    // Set up periodic checks (every 5 minutes)
     const intervalId = setInterval(checkAuthAndFetchUser, 5 * 60 * 1000);
 
-    // Check on route changes
     const handleRouteChange = () => checkAuthAndFetchUser();
     router.events.on("routeChangeComplete", handleRouteChange);
 
-    // Check on visibility change (when user returns to tab)
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        checkAuthAndFetchUser();
-      }
+      if (document.visibilityState === "visible") checkAuthAndFetchUser();
     };
-    // Listen for profile updates from other pages (upload/registration)
-    const handleProfileUpdated = () => {
-      checkAuthAndFetchUser();
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('profileUpdated', handleProfileUpdated);
 
-    // Cleanup
+    const handleProfileUpdated = () => checkAuthAndFetchUser();
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("profileUpdated", handleProfileUpdated);
+
     return () => {
       clearInterval(intervalId);
       router.events.off("routeChangeComplete", handleRouteChange);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('profileUpdated', handleProfileUpdated);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("profileUpdated", handleProfileUpdated);
     };
   }, [router.events, checkAuthAndFetchUser]);
 
+  const handleAvatarError = useCallback((event: React.SyntheticEvent<HTMLImageElement, Event>) => {
+    console.warn("Profile picture failed to load:", event.currentTarget.src);
+    setAvatarError(true);
+  }, []);
 
-  // Handle avatar loading errors
-  const handleAvatarError = useCallback(
-    (event: React.SyntheticEvent<HTMLImageElement, Event>) => {
-      const failedSrc = event.currentTarget.src || '';
-      console.warn('Profile picture failed to load:', failedSrc, {
-        user: user?.email,
-        issue: 'File exists but has restrictive permissions that override bucket permissions.',
-        fileId: '68b69b7b0010544b58b3',
-        fileName: 'images.jpg',
-        solution: 'Fix file permissions in Appwrite Console: Storage → Bucket → File → Permissions → Add "read(any)" permission.'
-      });
-      setAvatarError(true);
-    },
-    [user]
-  );
-
-
-  // Memoized avatar component for better performance
   const UserAvatar = useMemo(() => {
     if (!user) return null;
-
-    const avatarSrc = !avatarError && user.profile_pic ? user.profile_pic : null;
+    const avatarSrc = !avatarError && user.profile_pic ? user.profile_pic : undefined;
     const fallbackText = getInitials(user.name, user.email);
-
-
     return (
       <Avatar
         sx={{
@@ -239,14 +194,9 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
           border: avatarSrc ? "2px solid rgba(255,255,255,0.8)" : "none",
           boxShadow: avatarSrc ? "0 2px 8px rgba(0,0,0,0.15)" : "none",
         }}
-        src={avatarSrc || undefined}
+        src={avatarSrc}
         onError={handleAvatarError}
-        slotProps={{
-          img: {
-            style: { objectFit: 'cover' },
-            crossOrigin: 'anonymous'
-          }
-        }}
+        imgProps={{ style: { objectFit: "cover" }, crossOrigin: "anonymous" }}
       >
         {!avatarSrc && fallbackText}
       </Avatar>
@@ -254,45 +204,43 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
   }, [user, avatarError, handleAvatarError]);
 
   const handleLogout = async () => {
+    setUserMenuAnchor(null);
+    handleDrawerClose();
     try {
-      setUserMenuAnchor(null);
-      handleDrawerClose();
-
       await account.deleteSession("current");
       clearAuth();
-
       setUser(null);
       setAvatarError(false);
-
       toast.success("Logged out successfully");
       router.push("/");
     } catch (error) {
-      console.error('Logout error:', error);
+      console.error("Logout error:", error);
       toast.error("Error logging out");
     }
   };
 
-  const handleBookAppointment = useCallback((e: React.MouseEvent) => {
-    e.preventDefault(); // Prevent default behavior
-    e.stopPropagation(); // Stop event propagation
-
-    if (!user) {
-      toast.warning("Please login to continue", {
-        description: "You need to be logged in to book an appointment",
-        action: {
-          label: "Login",
-          onClick: () => router.push("/login"),
-        },
-        duration: 5000,
-      });
-    } else {
-      router.push("/appoint");
-    }
-  }, [user, router]);
+  const handleBookAppointment = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!user) {
+        toast.warning("Please login to continue", {
+          description: "You need to be logged in to book an appointment",
+          action: {
+            label: "Login",
+            onClick: () => router.push("/login"),
+          },
+          duration: 5000,
+        });
+      } else {
+        router.push("/appoint");
+      }
+    },
+    [user, router]
+  );
 
   const renderNavigationButton = (item: NavigationItem) => {
     const isActive = isActivePage(item.path);
-
     return (
       <Button
         key={item.label}
@@ -325,9 +273,7 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
             background: "linear-gradient(90deg, #1976d2, #42a5f5)",
             transition: "width 0.3s ease",
           },
-          "&:hover::after": {
-            width: "70%",
-          },
+          "&:hover::after": { width: "70%" },
         }}
       >
         {item.label}
@@ -362,14 +308,9 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
       </Button>
 
       {isLoading ? (
-        <Skeleton
-          variant="rectangular"
-          width={120}
-          height={40}
-          sx={{ borderRadius: 2 }}
-        />
+        <Skeleton variant="rectangular" width={120} height={40} sx={{ borderRadius: 2 }} />
       ) : user ? (
-        <Fade in={true} timeout={300}>
+        <Fade in timeout={300}>
           <Button
             onClick={(e) => setUserMenuAnchor(e.currentTarget)}
             endIcon={<KeyboardArrowDownIcon />}
@@ -379,6 +320,7 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
               fontWeight: 600,
               px: 2,
               py: 1,
+
               borderRadius: 2,
               border: "1px solid rgba(0, 0, 0, 0.12)",
               "&:hover": {
@@ -393,7 +335,7 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
           </Button>
         </Fade>
       ) : (
-        <Fade in={true} timeout={300}>
+        <Fade in timeout={300}>
           <Box sx={{ display: "flex", gap: 1.5 }}>
             <Button
               component={Link}
@@ -448,7 +390,7 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
         </Fade>
       )}
 
-      {/* Enhanced User Menu */}
+      {/* User Menu */}
       <Menu
         anchorEl={userMenuAnchor}
         open={Boolean(userMenuAnchor)}
@@ -463,8 +405,8 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
             border: "1px solid rgba(0,0,0,0.08)",
           },
         }}
-        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+        transformOrigin={{ horizontal: "right", vertical: "top" }}
+        anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
       >
         {user && [
           <Box key="user-info" sx={{ px: 2, py: 1.5, borderBottom: "1px solid rgba(0,0,0,0.08)" }}>
@@ -480,63 +422,37 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
               </Box>
             </Box>
           </Box>,
-
           <MenuItem
             key="profile"
             onClick={() => {
               setUserMenuAnchor(null);
               router.push("/profile");
             }}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              py: 1.5,
-              fontSize: "0.9rem",
-              "&:hover": { backgroundColor: "rgba(25, 118, 210, 0.04)" }
-            }}
+            sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 1.5, fontSize: "0.9rem", "&:hover": { backgroundColor: "rgba(25, 118, 210, 0.04)" } }}
           >
             <PersonIcon fontSize="small" color="primary" />
             Profile Settings
           </MenuItem>,
-
           <MenuItem
             key="appointments"
             onClick={() => {
               setUserMenuAnchor(null);
               router.push("/appointmentpage");
             }}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              py: 1.5,
-              fontSize: "0.9rem",
-              "&:hover": { backgroundColor: "rgba(25, 118, 210, 0.04)" }
-            }}
+            sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 1.5, fontSize: "0.9rem", "&:hover": { backgroundColor: "rgba(25, 118, 210, 0.04)" } }}
           >
             <CalendarMonthIcon fontSize="small" color="primary" />
             My Appointments
           </MenuItem>,
-
           <Divider key="divider" />,
-
           <MenuItem
             key="logout"
             onClick={handleLogout}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              py: 1.5,
-              fontSize: "0.9rem",
-              color: "error.main",
-              "&:hover": { backgroundColor: "rgba(211, 47, 47, 0.04)" }
-            }}
+            sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 1.5, fontSize: "0.9rem", color: "error.main", "&:hover": { backgroundColor: "rgba(211, 47, 47, 0.04)" } }}
           >
             <LogoutIcon fontSize="small" />
             Sign Out
-          </MenuItem>
+          </MenuItem>,
         ]}
       </Menu>
     </Box>
@@ -557,12 +473,8 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
             width={isMobile ? LOGO_CONFIG.mobile.width : LOGO_CONFIG.desktop.width}
             height={isMobile ? LOGO_CONFIG.mobile.height : LOGO_CONFIG.desktop.height}
             priority
-            style={{
-              width: isMobile ? LOGO_CONFIG.mobile.width : LOGO_CONFIG.desktop.width,
-              height: "auto",
-            }}
+            style={{ width: "auto", height: "auto" }}
           />
-
           <IconButton onClick={handleDrawerClose} size="small" sx={{ color: "text.secondary" }}>
             <CloseIcon />
           </IconButton>
@@ -636,70 +548,23 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
             </Box>
           ) : user ? (
             <>
-              <MenuItem
-                onClick={() => {
-                  handleDrawerClose();
-                  router.push("/profile");
-                }}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  py: 1.5,
-                  fontSize: "0.9rem",
-                  mx: 1,
-                  borderRadius: 1,
-                  "&:hover": { backgroundColor: "rgba(25, 118, 210, 0.04)" }
-                }}
-              >
-                <PersonIcon fontSize="small" color="primary" />
-                Profile Settings
-              </MenuItem>
-
-              <MenuItem
-                onClick={() => {
-                  handleDrawerClose();
-                  router.push("/appointmentpage");
-                }}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  py: 1.5,
-                  fontSize: "0.9rem",
-                  mx: 1,
-                  borderRadius: 1,
-                  "&:hover": { backgroundColor: "rgba(25, 118, 210, 0.04)" }
-                }}
-              >
-                <CalendarMonthIcon fontSize="small" color="primary" />
-                My Appointments
-              </MenuItem>
-
-              <Divider sx={{ my: 1 }} />
-
-              <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1.5, p: 1, borderRadius: 2, backgroundColor: "rgba(25, 118, 210, 0.04)" }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2, p: 1, borderRadius: 2, backgroundColor: "rgba(25, 118, 210, 0.04)" }}>
                 <Avatar
                   sx={{
-                    background: (!avatarError && user.profile_pic) ? "transparent" : "linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)",
                     width: 40,
                     height: 40,
-                    border: (!avatarError && user.profile_pic) ? "2px solid rgba(255,255,255,0.8)" : "none",
-                    boxShadow: (!avatarError && user.profile_pic) ? "0 2px 8px rgba(0,0,0,0.15)" : "none",
+                    background: !avatarError && user.profile_pic ? "transparent" : "linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)",
+                    border: !avatarError && user.profile_pic ? "2px solid rgba(255,255,255,0.8)" : "none",
+                    boxShadow: !avatarError && user.profile_pic ? "0 2px 8px rgba(0,0,0,0.15)" : "none",
                   }}
-                  src={(!avatarError && user.profile_pic) ? user.profile_pic : undefined}
+                  src={!avatarError && user.profile_pic ? user.profile_pic : undefined}
                   onError={handleAvatarError}
-                  slotProps={{
-                    img: {
-                      style: { objectFit: 'cover' },
-                      crossOrigin: 'anonymous'
-                    }
-                  }}
+                  imgProps={{ style: { objectFit: "cover" }, crossOrigin: "anonymous" }}
                 >
-                  {(!user.profile_pic || avatarError) && getInitials(user.name, user.email)}
+                  {!user.profile_pic || avatarError ? getInitials(user.name, user.email) : null}
                 </Avatar>
                 <Box>
-                  <Typography variant="body1" fontWeight={600} color="text.primary">
+                  <Typography variant="body1" fontWeight={600}>
                     {user.name || "User"}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
@@ -725,7 +590,7 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
                     borderWidth: "1.5px",
                     backgroundColor: "rgba(211, 47, 47, 0.04)",
                     borderColor: "error.main",
-                  }
+                  },
                 }}
               >
                 Sign Out
@@ -739,14 +604,7 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
                 href="/login"
                 variant="outlined"
                 onClick={handleDrawerClose}
-                sx={{
-                  borderRadius: 2,
-                  textTransform: "none",
-                  fontWeight: 600,
-                  py: 1.2,
-                  borderWidth: "1.5px",
-                  "&:hover": { borderWidth: "1.5px" }
-                }}
+                sx={{ borderRadius: 2, textTransform: "none", fontWeight: 600, py: 1.2 }}
               >
                 Login
               </Button>
@@ -762,7 +620,7 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
                   fontWeight: 600,
                   py: 1.2,
                   background: "linear-gradient(135deg, #1976d2 0%, #0d47a1 100%)",
-                  boxShadow: "0 2px 8px rgba(25, 118, 210, 0.3)"
+                  boxShadow: "0 2px 8px rgba(25, 118, 210, 0.3)",
                 }}
               >
                 Register
@@ -776,9 +634,29 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
 
   return (
     <>
-      <AppBar position="fixed" className={className} sx={{ backgroundColor: "background.paper", boxShadow: "0 1px 3px rgba(0,0,0,0.1),0 1px 2px rgba(0,0,0,0.06)", borderBottom: "1px solid", borderColor: "divider", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)" }}>
+      <AppBar
+        position="fixed"
+        className={className}
+        sx={{
+          backgroundColor: "background.paper",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.1),0 1px 2px rgba(0,0,0,0.06)",
+          borderBottom: "1px solid",
+          borderColor: "divider",
+          backdropFilter: "blur(20px)",
+          WebkitBackdropFilter: "blur(20px)",
+        }}
+      >
         <Container maxWidth="xl">
-          <Toolbar disableGutters sx={{ minHeight: { xs: 60, md: 70 }, display: "flex", justifyContent: "space-between", alignItems: "center", py: { xs: 1, md: 1.5 } }}>
+          <Toolbar
+            disableGutters
+            sx={{
+              minHeight: { xs: 60, md: 70 },
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              py: { xs: 1, md: 1.5 },
+            }}
+          >
             <Box sx={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
               <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
                 <Image
@@ -787,20 +665,23 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
                   width={isMobile ? LOGO_CONFIG.mobile.width : LOGO_CONFIG.desktop.width}
                   height={isMobile ? LOGO_CONFIG.mobile.height : LOGO_CONFIG.desktop.height}
                   priority
-                  style={{
-                    width: isMobile ? LOGO_CONFIG.mobile.width : LOGO_CONFIG.desktop.width,
-                    height: "auto",
-                  }}
+                  style={{ width: "auto", height: "auto" }}
                 />
               </Link>
             </Box>
 
             {!isMobile && <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flex: 1, justifyContent: "center", mx: 4 }}>{NAVIGATION_ITEMS.map(renderNavigationButton)}</Box>}
-
             {!isMobile && renderActionButtons()}
 
             {isMobile && (
-              <IconButton size="large" edge="end" color="primary" aria-label="open navigation menu" onClick={() => handleDrawerToggle(true)} sx={{ "&:hover": { backgroundColor: "rgba(25, 118, 210, 0.04)" } }}>
+              <IconButton
+                size="large"
+                edge="end"
+                color="primary"
+                aria-label="open navigation menu"
+                onClick={() => handleDrawerToggle(true)}
+                sx={{ "&:hover": { backgroundColor: "rgba(25, 118, 210, 0.04)" } }}
+              >
                 <MenuIcon />
               </IconButton>
             )}
@@ -809,21 +690,9 @@ const Header: React.FC<HeaderProps> = ({ className }) => {
       </AppBar>
 
       {renderMobileDrawer()}
-
-      {/* <Toolbar sx={{ minHeight: { xs: 44, md: 29 } }} /> */}
       <Toolbar />
     </>
   );
 };
 
 export default Header;
-
-
-
-
-
-
-
-
-
-
